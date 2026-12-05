@@ -1,5 +1,6 @@
 (() => {
   const $ = (s) => document.querySelector(s);
+  const gc = (p) => window.goatcounter && goatcounter.count({ path: p, event: true });
   //const DEBUG = true;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -84,6 +85,7 @@
     document.body.classList.add('stars');
     document.body.classList.remove('intro', 'hold');
     tape.hidden = false;
+    gc('tape-opened');
     requestAnimationFrame(() => requestAnimationFrame(() => tape.classList.add('in')));
     setTimeout(() => {
       document.body.classList.remove('locked');
@@ -424,6 +426,7 @@
     }
     walk.classList.remove('needs-flip');
     hint('');
+    if (cur < 0) gc('first-play');
     cur = i;
     setActive(i);
     audio.src = TRACKS[i].file;
