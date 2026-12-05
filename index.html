@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You had me at Ni Hao</title>
+<meta name="theme-color" content="#0a0810">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Space+Mono:wght@400;700&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- Intro: a dark magnolia made of points -->
+<canvas id="flowerC" aria-label="A dark magnolia blooming"></canvas>
+<button id="skip" class="skip" type="button">skip</button>
+
+<!-- The tape -->
+<main id="tape" hidden>
+  <header class="head">
+    <p class="eyebrow" id="toLine"></p>
+    <h1 id="title"></h1>
+    <p class="dedication" id="dedication"></p>
+  </header>
+
+  <!-- Walkman -->
+  <section class="walkman" id="walkman" aria-label="Tape player">
+    <div class="wm-body">
+      <div class="wm-top">
+        <div class="lcd" id="lcd">
+          <div class="lcd-row1">
+            <span class="lcd-status" id="lcdStatus">STOP</span>
+            <span class="lcd-side">SIDE <b id="lcdSide">A</b></span>
+            <span class="lcd-num" id="lcdNum">--</span>
+          </div>
+          <div class="lcd-title"><span id="lcdTitle">You had me at Ni Hao</span></div>
+          <div class="lcd-row3">
+            <span class="lcd-artist" id="lcdArtist">press play</span>
+            <span class="lcd-time"><span id="cur">0:00</span><i>/</i><span id="tot">0:00</span></span>
+          </div>
+          <div class="vu" id="vu" aria-hidden="true"><div class="vu-ch" id="vuL"></div><div class="vu-ch" id="vuR"></div></div>
+          <div class="lcd-bar" id="bar"><div class="fill" id="fill"></div></div>
+        </div>
+        <div class="wm-brand"><small>stereo cassette player</small></div>
+      </div>
+
+      <div class="door" id="door">
+        <div class="bay"></div>
+        <div class="door-lid" aria-hidden="true"><span class="lid-text">EJECT ▲</span></div>
+        <div class="cassette-shadow" aria-hidden="true"></div>
+        <button class="cassette" id="cassette" type="button" aria-label="The mixtape cassette">
+          <div class="shell">
+            <div class="screw tl"></div><div class="screw tr"></div>
+            <div class="screw bl"></div><div class="screw br"></div>
+            <div class="label">
+              <div class="label-line">
+                <span class="side-mark" id="sideMark">A</span>
+                <span class="label-title" id="labelTitle"></span>
+                <span class="label-min">120 min</span>
+              </div>
+              <div class="window">
+                <div class="reel left"><div class="hub"></div><div class="tape-roll"></div></div>
+                <div class="tape-span"></div>
+                <div class="reel right"><div class="hub"></div><div class="tape-roll"></div></div>
+              </div>
+              <div class="label-now" id="labelNow"></div>
+            </div>
+            <div class="foot"><span></span><span></span><span class="w"></span><span></span><span></span></div>
+          </div>
+          <div class="face back" aria-hidden="true">
+            <div class="back-label"><span id="backSide">B</span><span class="back-title" id="backTitle"></span></div>
+            <div class="back-window"><i></i><i></i></div>
+            <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
+          </div>
+          <div class="face top" aria-hidden="true"></div>
+          <div class="face bottom" aria-hidden="true"><span></span><span></span><span class="w"></span><span></span><span></span></div>
+          <div class="face left" aria-hidden="true"></div>
+          <div class="face right" aria-hidden="true"></div>
+        </button>
+      </div>
+
+      <div class="keys" role="group" aria-label="Transport">
+        <button class="key" id="prev" type="button" aria-label="Rewind"><span class="ico">◀◀</span><small>REW</small></button>
+        <button class="key key-play" id="play" type="button" aria-label="Play"><span class="ico">▶</span><small>PLAY</small></button>
+        <button class="key" id="pause" type="button" aria-label="Pause"><span class="ico">❚❚</span><small>PAUSE</small></button>
+        <button class="key" id="stop" type="button" aria-label="Stop"><span class="ico">■</span><small>STOP</small></button>
+        <button class="key" id="next" type="button" aria-label="Fast forward"><span class="ico">▶▶</span><small>FF</small></button>
+        <button class="key key-eject" id="eject" type="button" aria-label="Eject and flip the tape"><span class="ico">▲</span><small>EJECT</small></button>
+      </div>
+      <p class="wm-hint" id="wmHint"></p>
+
+      <div class="wm-foot">
+        <div class="grill" aria-hidden="true"></div>
+        <div class="vol" aria-hidden="true"><span>VOL</span><input id="vol" type="range" min="0" max="1" step=".01" value=".9" aria-label="Volume"></div>
+        <div class="jack" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- J-card inlay -->
+  <section class="jcard" aria-label="Tracklist">
+    <div class="jc-spine"><span id="spineOwner"></span><span class="jc-spine-title" id="spineTitle"></span><span class="jc-spine-min" id="spineMin"></span></div>
+    <div class="jc-front">
+      <div class="jc-head">
+        <span class="jc-hand" id="jcTitle"></span>
+        <span class="jc-meta"><span id="jcFor"></span><span id="jcFrom"></span></span>
+      </div>
+      <div id="list" class="list"></div>
+      <div class="jc-foot"><span>NR ◻ ON ◼ OFF</span><span>TYPE II · CrO₂ · 90</span><span id="jcDate"></span></div>
+    </div>
+  </section>
+</main>
+
+<!-- mini bar (only while the Walkman is scrolled out of view) -->
+<div id="player" class="player" hidden>
+  <div class="row">
+    <div class="now">
+      <div class="now-title" id="nowTitle">—</div>
+      <div class="now-artist" id="nowArtist"></div>
+    </div>
+    <div class="controls">
+      <button id="mPrev" type="button" aria-label="Previous">◀◀</button>
+      <button id="mPlay" type="button" aria-label="Play">▶</button>
+      <button id="mNext" type="button" aria-label="Next">▶▶</button>
+    </div>
+    <button class="to-top" id="toTop" type="button">▲ player</button>
+  </div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script src="tracks.js"></script>
+<script src="flower.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
