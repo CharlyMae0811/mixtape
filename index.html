@@ -13,19 +13,17 @@
 
 <canvas id="stars"></canvas>
 
-<!-- Intro: a dark magnolia made of points -->
+<!-- intro, drawn in flower.js -->
 <canvas id="flowerC" aria-label="A dark magnolia blooming"></canvas>
 <button id="skip" class="skip" type="button">skip</button>
 
-<!-- The tape -->
+<!-- the player -->
 <main id="tape" hidden>
   <header class="head">
     <p class="eyebrow" id="toLine"></p>
     <h1 id="title"></h1>
     <p class="dedication" id="dedication"></p>
   </header>
-
-  <!-- Walkman -->
   <section class="walkman" id="walkman" aria-label="Tape player">
     <div class="wm-body">
       <div class="wm-top">
@@ -99,7 +97,7 @@
     </div>
   </section>
 
-  <!-- J-card inlay -->
+  <!-- tracklist -->
   <section class="jcard" aria-label="Tracklist">
     <div class="jc-spine"><span id="spineOwner"></span><span class="jc-spine-title" id="spineTitle"></span><span class="jc-spine-min" id="spineMin"></span></div>
     <div class="jc-front">
@@ -112,8 +110,6 @@
     </div>
   </section>
 </main>
-
-<!-- mini bar (only while the Walkman is scrolled out of view) -->
 <div id="player" class="player" hidden>
   <div class="row">
     <div class="now">

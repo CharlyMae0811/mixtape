@@ -1,17 +1,13 @@
-/* Edit this file to change the words on the tape. Nothing else needs touching. */
+// words on the tape live here
 const CONFIG = {
   title: 'You had me at Ni Hao',
-  // Leave empty to keep it nameless.
   to: 'Andrew',
   from: 'Charlotte',
-  // One dry line under the title. Keep it short.
   dedication: '',
-  // Set to false to skip the flower and go straight to the tape.
-  intro: true,
+  intro: true, // false = skip the flowers
 };
 
-/* Audio files live in ./audio/ and are named "NN.mp3" (01.mp3 … 34.mp3).
-   If a file is missing the player shows it greyed out and skips it. */
+// the mp3s are in ./audio, file names are whatever spotify downloader spat out
 const SIDES = [
   {
     side: 'A',

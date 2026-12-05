@@ -1,10 +1,5 @@
-/* Dark red lilies as a point cloud. Three open blooms and two buds on converging
-   stems, ~45k points: dark velvet bodies, lighter midribs, raspberry speckles,
-   pale frilled margins with a fuzzy fringe, big pollen anthers. Points swirl in,
-   settle into buds, open bloom by bloom. A gold dragon and a jade snake climb the
-   stems together, circle the bouquet and end up swimming side by side above it.
-   Then it holds: drag to turn, click to continue. Canvas 2D with a depth-binned,
-   style-batched renderer so it stays smooth. */
+// the lilies. everything in here is in 'model units', a petal is ~120 long
+// positions are worked out in the vertex shader, the 2d canvases only do stems/leaves/stamens
 window.Flower = (() => {
   const C = document.getElementById('flowerC');
   const ctx = C.getContext('2d');
@@ -23,7 +18,7 @@ window.Flower = (() => {
   for (let i = 0; i < TBL; i++) { SIN[i] = Math.sin(i / TK); COS[i] = Math.cos(i / TK); }
   const fsin = (a) => SIN[((a * TK) | 0) & (TBL - 1)], fcos = (a) => COS[((a * TK) | 0) & (TBL - 1)];
 
-  /* ---- timeline (ms) ---- */
+  // timeline in ms. hold = when it stops and waits for the click
   const T = {
     stemStart: 800, stemDur: 6000,
     gather: 3800, gatherDur: 6400, gatherSpread: 3400,
@@ -34,7 +29,6 @@ window.Flower = (() => {
     dissolveDur: 6500, revealAfter: 2200,
   };
 
-  /* ---- palette ---- */
   const P = {
     base: [40, 0, 8], body: [128, 4, 20], upper: [188, 14, 34], tip: [222, 36, 52],
     margin: [222, 96, 110], rib: [150, 96, 40], speck: [14, 0, 3], papilla: [236, 160, 164],
@@ -47,13 +41,13 @@ window.Flower = (() => {
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
-  /* ---- bouquet layout (model units; tepal length ≈ 120) ---- */
   const STEM_BOTTOM = -700, KNOT = [0, -330, 0];
+  // layout of the bunch. took a while to get this not to overlap
   const LILIES = [
-    { pos: [6, 10, 40],      axis: [.05, .35, .94],   roll: .4,  size: 1.08, delay: 0 },     // centre, facing us
-    { pos: [-108, 44, -10],  axis: [-.68, .5, .54],   roll: 1.1, size: .98,  delay: 1700 },  // upper left
-    { pos: [112, 16, -30],   axis: [.74, .36, .56],    roll: 2.4, size: .94,  delay: 2900 },  // right
-    { pos: [-24, 128, -60],  axis: [-.2, .88, .42],    roll: .9,  size: .9,   delay: 4200 },  // top, looking up
+    { pos: [6, 10, 40],      axis: [.05, .35, .94],   roll: .4,  size: 1.08, delay: 0 },
+    { pos: [-108, 44, -10],  axis: [-.68, .5, .54],   roll: 1.1, size: .98,  delay: 1700 },
+    { pos: [112, 16, -30],   axis: [.74, .36, .56],    roll: 2.4, size: .94,  delay: 2900 },
+    { pos: [-24, 128, -60],  axis: [-.2, .88, .42],    roll: .9,  size: .9,   delay: 4200 },
   ];
   const BUDS = [
     { pos: [92, 124, -10],   axis: [.4, .88, .25],  size: .6 },
@@ -63,8 +57,8 @@ window.Flower = (() => {
 
   let W, H, dpr, scale, cx, cy, density = 1;
   let stems = [], leaves = [], lilies = [], buds = [], hairs = [], dust = [];
-  let pts = [];                 // all tepal points (lilies + buds)
-  let tepals = [];              // one entry per tepal (for the surface meshes)
+  let pts = [];
+  let tepals = [];
   let t0 = 0, frozen = null, running = false, raf = 0;
   let onReveal = null, onHold = null, revealed = false, holding = false, dissolveStart = null;
   let slow = 0, lastFrame = 0;
@@ -105,13 +99,12 @@ window.Flower = (() => {
     return { d, ax: ax2, ay: ay2 };
   }
 
-  /* ---- build ---- */
+  // builds everything once. heavy but only runs at start
   function build() {
     stems = []; leaves = []; lilies = []; buds = []; hairs = []; dust = []; pts = []; tepals = [];
     const budget = gl ? ((W * H < 520000) ? .5 : .8) : ((W * H < 520000 || (navigator.hardwareConcurrency || 8) <= 4) ? .5 : 1);
     density = budget;
 
-    // stems: each flower → knot → ground
     const heads = [...LILIES.map((l) => l.pos), ...BUDS.map((b) => b.pos)];
     heads.forEach((h, i) => {
       const ctrl = [lerp(h[0], KNOT[0], .35) + rnd(20, -20), lerp(h[1], KNOT[1], .5), lerp(h[2], KNOT[2], .35) + rnd(20, -20)];
@@ -123,7 +116,6 @@ window.Flower = (() => {
     for (let k = 0; k <= 60; k++) main.pts.push(qbez([rnd(10, -10), STEM_BOTTOM, 0], [-26, STEM_BOTTOM * .5, 12], KNOT, k / 60));
     stems.unshift(main);
 
-    // leaves: lanceolate, along the main stem and the branches
     const leafSpots = [[0, .3, 0], [0, .45, 1], [0, .6, 0], [0, .75, 1], [0, .9, 0], [1, .5, 1], [2, .45, 0], [3, .55, 1], [4, .5, 0], [5, .5, 1], [6, .55, 0]];
     leafSpots.forEach(([si, s, side], li) => {
       const st = stems[si]; const base = st.pts[Math.floor(s * (st.pts.length - 1))];
@@ -143,7 +135,6 @@ window.Flower = (() => {
       leaves.push(leaf);
     });
 
-    // lilies
     LILIES.forEach((L, li) => {
       const f = { ...L, ...frameOf(L.axis, L.roll), bud: false, idx: li, stamens: [], CL: [new Float32Array(82), new Float32Array(82)], ph: rnd(6.28) };
       lilies.push(f);
@@ -189,13 +180,11 @@ window.Flower = (() => {
         pts.push(q);
         return q;
       };
-      // body grid, denser toward the margins
       for (let i = 0; i < perTepal; i++) {
         const u = clamp01(Math.pow(Math.random(), .95));
         let v = rnd(1, -1); v = Math.sign(v) * Math.pow(Math.abs(v), .8);
         push(u, v, 0);
       }
-      // midrib, margins, speckles, papillae
       const ribN = Math.round(perTepal * .06), edgeN = Math.round(perTepal * .24), speckN = Math.round(perTepal * .06), papN = Math.round(perTepal * .16), veinN = Math.round(perTepal * .1);
       for (let i = 0; i < ribN; i++) push(rnd(.97, .03), rnd(.1, -.1), 1);
       for (let i = 0; i < edgeN; i++) { const q = push(rnd(.995, .03), (i % 2 ? 1 : -1) * rnd(1, .93), 2); if (withHairs && Math.random() < .55) hairs.push(q); }
@@ -213,19 +202,17 @@ window.Flower = (() => {
     if (q.kind === 3) return P.speck;
     if (q.kind === 4) return mix(P.papilla, P.margin, rnd(.5));
     let c = u < .3 ? mix(P.base, P.body, u / .3) : u < .65 ? mix(P.body, P.upper, (u - .3) / .35) : mix(P.upper, P.tip, (u - .65) / .35);
-    const m = sstep(.74, .98, av) * (u > .08 ? 1 : .3);          // pale margin
+    const m = sstep(.74, .98, av) * (u > .08 ? 1 : .3);
     c = mix(c, P.margin, m * .9);
-    const rib = (1 - sstep(.05, .16, av)) * sstep(.05, .3, u);     // lighter midrib
+    const rib = (1 - sstep(.05, .16, av)) * sstep(.05, .3, u);
     c = mix(c, P.rib, rib * .55);
     if (q.kind === 2) c = mix(c, P.margin, .6);
     if (q.kind === 1) c = mix(c, P.rib, .5);
     if (q.kind === 5) c = mix(c, P.base, .45);
-    // subtle streaking along the length
     const streak = Math.sin(av * 28 + q.ruffle) * .06;
     return [c[0] * (1 + streak), c[1] * (1 + streak * .5), c[2] * (1 + streak * .5)];
   }
 
-  /* ---- colour / style batching ---- */
   const colorTable = []; const colorMap = new Map();
   function colorIndex(c) {
     const key = ((c[0] | 0) >> 3) << 10 | ((c[1] | 0) >> 3) << 5 | ((c[2] | 0) >> 3);
@@ -239,7 +226,7 @@ window.Flower = (() => {
     const key = ci * 4096 + lit * 512 + al * 64 + goldK;
     let s = styleCache.get(key);
     if (!s) {
-      const l = .7 + lit * .1;                                   // lit 0..5
+      const l = .7 + lit * .1;
       let c = colorTable[ci]; c = [c[0] * l, c[1] * l, c[2] * l];
       if (goldK) c = mix(c, P.gold, goldK / 8);
       s = rgba(c, (al + 1) / 8); styleCache.set(key, s);
@@ -247,7 +234,6 @@ window.Flower = (() => {
     return s;
   }
 
-  /* ---- tepal surface ---- */
   function buildCentreline(f, w, o) {
     const alpha = lerp(4, 44, o) * DEG, recurve = lerp(10, 92, o) * DEG;
     if (!f.alphaO) { f.alphaO = [0, 0]; f.recurveO = [0, 0]; f.hwK = [0, 0]; }
@@ -258,7 +244,6 @@ window.Flower = (() => {
     for (let i = 1; i <= steps; i++) { const u = i / steps, th = alpha + recurve * Math.pow(u, 1.7); y += dl * Math.cos(th); r += dl * Math.sin(th); arr[i * 2] = y; arr[i * 2 + 1] = r; }
   }
   const tmp = [0, 0, 0];
-  // per flower+whorl frame constants: alpha, recurve, widthK, twist, cup
   function tepalPoint(q, o, twist, cup) {
     const f = q.f, w = q.w, arr = f.CL[w];
     const fl = q.u * 40, i = fl | 0, k = fl - i, i2 = i < 40 ? i + 1 : 40;
@@ -278,19 +263,17 @@ window.Flower = (() => {
     return tmp;
   }
 
-  /* ---- WebGL renderer: petal surfaces (textured in the fragment shader), the point
-     cloud on top (papillae, speckle sparkle), and a halo of hair lines off every edge.
-     One vertex shader evaluates the tepal surface for all three. ---- */
   const NF = LILIES.length + BUDS.length;
+  // same vertex shader for points, petal mesh and hairs (MODE 0/1/2)
   const VS = (mode) => `
     precision highp float;
     #define MODE ${mode}
-    attribute vec2 a_uv;      // u, v (v beyond ±1 extrapolates the surface for hairs)
-    attribute vec4 a_m1;      // kind, whorl, phi, ruffle
-    attribute vec4 a_m2;      // ph1, delay, swirl, flower
-    attribute vec3 a_start;   // gather start position (points)
+    attribute vec2 a_uv;
+    attribute vec4 a_m1;
+    attribute vec4 a_m2;
+    attribute vec3 a_start;
     attribute vec3 a_col;
-    attribute vec4 a_dis;     // dDx, dDy, dDelay, r
+    attribute vec4 a_dis;
     uniform float u_t, u_scale, u_dpr, u_W, u_H, u_F, u_cx, u_cy, u_sway, u_stemBottom;
     uniform vec4 u_cam;
     uniform vec3 u_gather;
@@ -323,7 +306,6 @@ window.Flower = (() => {
       float x = v * hw;
       float zc = fq.x * min(av, 1.0) * min(av, 1.0) * hw + frill * hw * .16 * min(av, 1.0);
       #if MODE == 2
-        // hairs curl slightly away from the surface and sway
         if (av > 1.0) { float e = av - 1.0; zc -= e * hw * .35; x += sin(u_t * .0015 + a_m2.x) * e * 2.5; }
       #endif
       float phi = a_m1.z + fp.w * u;
@@ -375,7 +357,6 @@ window.Flower = (() => {
       #elif MODE == 1
         v_col = vec4(a_col, vis * dA);
       #else
-        // hair: root (kind 6) opaque-ish, tip (kind 7) transparent
         float ha = kind == 6.0 ? .42 : 0.0;
         v_col = vec4(mix(vec3(.90, .42, .46), vec3(.62, .10, .18), a_dis.w), ha * vis * dA * (.5 + .5 * fog));
       #endif
@@ -391,6 +372,7 @@ window.Flower = (() => {
       if (a < .04) discard;
       gl_FragColor = vec4(v_col.rgb * a, a);
     }`;
+  // petal texture. all procedural, no images. the speckles are a hash per cell
   const FS_MESH = `
     #extension GL_OES_standard_derivatives : enable
     precision highp float;
@@ -401,41 +383,31 @@ window.Flower = (() => {
       vec3 throat = vec3(.50, .30, .10), base = vec3(.10, 0.0, .025), body = vec3(.48, .01, .07), tip = vec3(.80, .06, .13);
       vec3 margin = vec3(.86, .34, .40), speck = vec3(.05, 0.0, .012);
       vec3 c = u < .35 ? mix(base, body, u / .35) : mix(body, tip, (u - .35) / .65);
-      // velvet: the channel between the two halves of the petal is darker, the edges catch light
       c *= .78 + .32 * smoothstep(0.0, .55, av);
-      // nectary stripe: yellow-green along the centre of the lower half, narrowing upward
       float sw = .26 * (1.0 - u * .85);
       float stripe = (1.0 - smoothstep(sw * .55, sw, av)) * (1.0 - smoothstep(.28, .62, u));
       c = mix(c, throat, stripe * .55);
-      // midrib ridge in the upper half
       c = mix(c, tip * 1.15, (1.0 - smoothstep(.02, .09, av)) * smoothstep(.5, .8, u) * .4);
-      // white margin
       float m = smoothstep(.74, .96, av) * smoothstep(0.0, .12, u);
       c = mix(c, margin, m * .7);
-      // speckles: jittered dots in the lower 65%, denser near the stripe
       vec2 cell = vec2(u * 44.0, v * 15.0); vec2 id = floor(cell); vec2 f = fract(cell) - .5;
       vec2 jit = vec2(hash(id + v_seed), hash(id + v_seed + 7.0)) - .5;
       float present = step(.55 + av * .25, hash(id + v_seed + 3.0)) * (1.0 - smoothstep(.45, .68, u)) * (1.0 - smoothstep(.72, .9, av));
       float sp = (1.0 - smoothstep(.10, .19, length(f - jit * .6))) * present;
       c = mix(c, speck, sp * .9);
-      // papillae: tiny pale bumps around the throat
       vec2 cell2 = vec2(u * 72.0, v * 26.0); vec2 id2 = floor(cell2); vec2 f2 = fract(cell2) - .5;
       float pap = (1.0 - smoothstep(.09, .15, length(f2))) * step(.72, hash(id2 + v_seed + 11.0)) * (1.0 - smoothstep(.22, .46, u)) * (1.0 - stripe);
       c = mix(c, vec3(.92, .62, .62), pap * .7);
-      // fine lengthwise streaks
       c *= 1.0 + .05 * sin(av * 38.0 + v_seed * 6.0) * (1.0 - m);
-      // lighting from the surface normal, plus depth fog
-      // lighting: key light upper-left, soft fill, sheen on grazing angles, ambient occlusion toward the base
       vec3 n = normalize(cross(dFdx(v_pos), dFdy(v_pos)));
       vec3 key = normalize(vec3(-.45, .65, .6)), fill = normalize(vec3(.6, -.2, .75));
       float nk = abs(dot(n, key)), nf = abs(dot(n, fill));
       float l = .22 + .78 * pow(nk, 1.6) + .14 * nf;
-      // satin: a broad specular lobe from the key light, plus a warm rim at grazing angles
       float spec = pow(nk, 14.0) * .55;
       float rim = pow(1.0 - abs(dot(n, vec3(0.0, 0.0, 1.0))), 3.0) * .45;
-      float ao = .5 + .5 * smoothstep(0.0, .35, u);
+      float ao = .5 + .5 * smoothstep(0.0, .35, u); // darker toward the throat
       c = c * l * ao * (.7 + .3 * v_fog) * v_col.rgb + vec3(1.0, .45, .40) * spec * ao * (1.0 - m * .5) + vec3(.80, .22, .24) * rim * ao;
-      c = pow(c, vec3(1.08)); // a touch more contrast
+      c = pow(c, vec3(1.08));
       float a = v_col.a * (1.0 - smoothstep(.965, 1.0, av));
       gl_FragColor = vec4(c * a, a);
     }`;
@@ -486,7 +458,6 @@ window.Flower = (() => {
   }
   function glUpload() {
     if (!glReady) { try { glInit(); } catch (e) { return; } }
-    // points
     {
       const n = pts.length;
       const uv = new Float32Array(n * 2), m1 = new Float32Array(n * 4), m2 = new Float32Array(n * 4), st = new Float32Array(n * 3), col = new Float32Array(n * 3), dis = new Float32Array(n * 4);
@@ -501,12 +472,11 @@ window.Flower = (() => {
       }
       setBuffers(progs.points, { a_uv: uv, a_m1: m1, a_m2: m2, a_start: st, a_col: col, a_dis: dis, count: n });
     }
-    // petal meshes + hairs, one tepal at a time
     const ROWS = 44, COLS = 18, HAIRS = 110;
     const nT = tepals.length, vPer = (ROWS + 1) * (COLS + 1);
     const muv = new Float32Array(nT * vPer * 2), mm1 = new Float32Array(nT * vPer * 4), mm2 = new Float32Array(nT * vPer * 4), mcol = new Float32Array(nT * vPer * 3), mdis = new Float32Array(nT * vPer * 4);
     const idx = new Uint32Array(nT * ROWS * COLS * 6);
-    const hN = nT * HAIRS * 2 * 2; // tepals × hairs × 2 sides × 2 vertices
+    const hN = nT * HAIRS * 2 * 2;
     const huv = new Float32Array(hN * 2), hm1 = new Float32Array(hN * 4), hm2 = new Float32Array(hN * 4), hdis = new Float32Array(hN * 4);
     let vi = 0, ii = 0, hi = 0;
     tepals.forEach((tp) => {
@@ -557,7 +527,6 @@ window.Flower = (() => {
       fpos.set(f.pos, i * 3); fax.set(f.ax, i * 3); fd.set(f.d, i * 3); fay.set(f.ay, i * 3);
       for (let w = 0; w < 2; w++) { const j = (i * 2 + w) * 4; fpA[j] = f.alphaO[w]; fpA[j + 1] = f.recurveO[w]; fpA[j + 2] = f.hwK[w]; fpA[j + 3] = f.twist[w]; fqA[j] = f.cup[w]; fqA[j + 1] = f.o[w]; fqA[j + 2] = f.size; fqA[j + 3] = 0; }
     }
-    // surfaces first (opaque), then hairs and points on top
     bind(progs.mesh); setUniforms(progs.mesh, t);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, progs.mesh.index);
     gl.drawElements(gl.TRIANGLES, progs.mesh.indexCount, progs.mesh.index && progs.mesh.indexCount && gl.getExtension('OES_element_index_uint') ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
@@ -567,7 +536,6 @@ window.Flower = (() => {
     gl.depthMask(true);
   }
 
-  /* ---- camera ---- */
   const F = 1000;
   let cyaw = 1, syaw = 0, cpit = 1, spit = 0, swayX = 0;
   function cam(t) {
@@ -588,7 +556,6 @@ window.Flower = (() => {
   }
   const fog = (z) => .6 + .4 * clamp01((z + 200) / 400);
 
-  /* ---- point buffers (depth-binned) ---- */
   const BINS = 32;
   let bufN = 0, bx, by, bs, bkey, bbin, order, binCount = new Int32Array(BINS + 1);
   function ensureBuffers(n) {
@@ -618,7 +585,7 @@ window.Flower = (() => {
     bufN++;
   }
 
-  /* ---- frame ---- */
+  // one frame. 2d back canvas -> webgl -> 2d front canvas
   function frame(now) {
     const t = frozen != null ? frozen : now - t0;
     if (lastFrame && frozen == null) { const dt = now - lastFrame; slow = dt > 34 ? Math.min(slow + 1, 30) : Math.max(slow - 1, 0); }
@@ -635,7 +602,6 @@ window.Flower = (() => {
     if (!revealed && dissolveStart != null && t >= dissolveStart + T.revealAfter && onReveal) { revealed = true; onReveal(); }
     const fadeAl = Math.max(0, Math.min(7, Math.round(fadeAll * 8) - 1));
 
-    /* mood: a slow, warm glow behind the bouquet */
     {
       const gk = easeIO(clamp01((t - T.bloom + 2000) / 9000)) * fadeAll;
       if (gk > 0) {
@@ -646,7 +612,6 @@ window.Flower = (() => {
       }
     }
 
-    /* stems */
     const sp = easeOut(clamp01((t - T.stemStart) / T.stemDur));
     bctx.lineCap = 'round'; bctx.lineJoin = 'round';
     stems.forEach((st, si) => {
@@ -659,7 +624,6 @@ window.Flower = (() => {
       bctx.strokeStyle = rgba(P.stem, .95 * fadeAll); bctx.lineWidth = Math.max(.8, st.w * scale * .7 * p.s); bctx.stroke();
     });
 
-    /* leaves (points) */
     for (const lf of leaves) {
       const stemLocal = lf.si === 0 ? clamp01(sp / .62) : clamp01((sp - .6) / .4);
       const k = easeOut(clamp01((stemLocal - lf.s) / .14));
@@ -673,7 +637,6 @@ window.Flower = (() => {
     }
     flushPoints(bctx);
 
-    /* tepals */
     const open = [];
     for (const f of lilies) { const o0 = easeIO(clamp01((t - T.bloom - f.delay) / T.bloomDur)), o1 = easeIO(clamp01((t - T.bloom - f.delay - T.innerDelay) / T.bloomDur)); f.o = [o0, o1]; buildCentreline(f, 0, o0); buildCentreline(f, 1, o1); f.twist = [lerp(.5, 0, o0), lerp(.5, 0, o1)]; f.cup = [lerp(.55, .3, o0), lerp(.6, .34, o1)]; }
     for (const f of buds) { f.o = [0, 0]; buildCentreline(f, 0, 0); buildCentreline(f, 1, 0); f.twist = [.5, .5]; f.cup = [.55, .6]; }
@@ -704,7 +667,7 @@ window.Flower = (() => {
     }
     flushPoints();
 
-    /* fringe hairs on the margins */
+    // only used if webgl is missing, the gl hairs look nicer
     if (!glReady && glows && dissolve < .3) {
       ctx.lineWidth = Math.max(.4, .5 * scale * .5);
       ctx.strokeStyle = rgba(P.margin, .5 * fadeAll);
@@ -713,7 +676,6 @@ window.Flower = (() => {
         const g = clamp01((t - T.gather - q.delay) / T.gatherDur); if (g < 1) continue;
         const f = q.f, tp = tepalPoint(q, f.o[q.w], f.twist[q.w], f.cup[q.w]);
         const a = project(tp[0], tp[1], tp[2]), ax0 = a.x, ay0 = a.y;
-        // a hair sticks outward from the edge: offset across (±v) in local space
         const v0 = q.v; q.v = v0 * 1.12; const tq = tepalPoint(q, f.o[q.w], f.twist[q.w], f.cup[q.w]); q.v = v0;
         const b = project(tq[0], tq[1], tq[2]);
         ctx.moveTo(ax0, ay0); ctx.lineTo(b.x, b.y);
@@ -721,7 +683,6 @@ window.Flower = (() => {
       ctx.stroke();
     }
 
-    /* stamens & pistils */
     for (const f of lilies) {
       const stm = easeIO(clamp01((t - T.stamens - f.delay) / T.stamensDur));
       if (stm <= .02) continue;
@@ -750,7 +711,6 @@ window.Flower = (() => {
     }
     flushPoints();
 
-    /* gold dust */
     if (t > T.dust && dissolveStart == null && dust.length < 160 && Math.random() < .35) {
       const q = pts[(Math.random() * pts.length) | 0]; const f = q.f;
       const tp = tepalPoint(q, f.o[q.w], f.twist[q.w], f.cup[q.w]);
@@ -769,13 +729,11 @@ window.Flower = (() => {
     if (running || frozen != null) raf = requestAnimationFrame(frame);
   }
 
-  /* ---- drag to rotate (during the hold) ---- */
   function onDown(e) { if (!holding && frozen == null) return; dragging = true; lastX = e.clientX; lastY = e.clientY; idleVel = 0; C.setPointerCapture?.(e.pointerId); }
   function onMove(e) { if (!dragging) return; const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; userYaw += dx * .006; userPitch = Math.max(-.6, Math.min(.6, userPitch + dy * .004)); idleVel = dx * .0012; }
   function onUp() { dragging = false; }
   C.addEventListener('pointerdown', onDown); C.addEventListener('pointermove', onMove); C.addEventListener('pointerup', onUp); C.addEventListener('pointercancel', onUp);
 
-  /* ---- controls ---- */
   function start(opts = {}) { onReveal = opts.onReveal || null; onHold = opts.onHold || null; size(); build(); t0 = performance.now(); running = true; revealed = false; holding = false; dissolveStart = null; raf = requestAnimationFrame(frame); }
   function freeze(ms) { size(); build(); frozen = ms; if (ms >= T.hold) { holding = true; C.classList.add('live'); } raf = requestAnimationFrame(frame); }
   function proceed() { if (!running || dissolveStart != null) return; dissolveStart = performance.now() - t0; holding = false; C.classList.remove('live'); }

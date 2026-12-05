@@ -1,16 +1,14 @@
-/* You had me at Ni Hao — intro animation + cassette player */
+// player + the bits that glue the intro to the tape
 (() => {
   const $ = (s) => document.querySelector(s);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Flat track list ---------- */
   const TRACKS = [];
   SIDES.forEach((side, si) => side.chapters.forEach((ch, ci) => ch.tracks.forEach((t) => {
     TRACKS.push({ ...t, side: side.side, sideIndex: si, chapter: ch.title, chapterIndex: ci,
       file: t.file || `audio/${String(t.n).padStart(2, '0')}.mp3`, missing: false });
   })));
 
-  /* ---------- Stars ---------- */
   const starsC = $('#stars'), sctx = starsC.getContext('2d');
   let stars = [];
   function sizeStars() {
@@ -39,7 +37,6 @@
   addEventListener('resize', sizeStars);
   requestAnimationFrame(loop);
 
-  /* ---------- Intro ---------- */
   const tape = $('#tape'), player = $('#player'), skipBtn = $('#skip');
   let introDone = false, holding = false;
 
@@ -65,7 +62,6 @@
   }
   skipBtn.addEventListener('click', () => (holding ? Flower.proceed() : Flower.skip()));
 
-  /* ---------- Tape content ---------- */
   const owner = CONFIG.to ? `${CONFIG.to}'s mixtape` : '';
   $('#title').textContent = CONFIG.title;
   $('#labelTitle').textContent = CONFIG.title; $('#backTitle').textContent = CONFIG.title;
@@ -108,7 +104,6 @@
   const trackByN = (n) => TRACKS.find((t) => t.n === n);
   const idxOf = (n) => TRACKS.findIndex((t) => t.n === n);
 
-  /* ---------- Player ---------- */
   const audio = $('#audio');
   const cassette = $('#cassette');
   let cur = -1;
@@ -118,7 +113,6 @@
   function lcdShow(t) {
     if (!t) { lcd.title.textContent = CONFIG.title; lcd.artist.textContent = 'press play'; lcd.num.textContent = '--'; lcd.titleWrap.classList.remove('scroll'); return; }
     lcd.title.textContent = t.title; lcd.artist.textContent = t.artist; lcd.num.textContent = `${String(t.n).padStart(2, '0')}/${TRACKS.length}`; lcd.side.textContent = t.side;
-    // scroll long titles
     requestAnimationFrame(() => {
       const over = lcd.title.scrollWidth > lcd.titleWrap.clientWidth;
       lcd.titleWrap.classList.toggle('scroll', over);
@@ -127,7 +121,6 @@
   }
   function setStatus(s) { lcd.status.textContent = s; lcd.status.classList.toggle('playing', s === 'PLAY'); }
 
-  /* ---------- Cassette: tape position, flipping between sides ---------- */
   const walk = $('#walkman'), door = $('#door'), hintEl = $('#wmHint'), lcdEl = $('#lcd');
   let stage = 'in', sideLoaded = 'A', flipping = false, pendingAfterFlip = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -137,14 +130,14 @@
   function setStage(st) { walk.classList.remove('stage-in', 'stage-out', 'stage-flip'); walk.classList.add('stage-' + st); stage = st; }
   function hint(text, live = false) { hintEl.textContent = text; hintEl.classList.toggle('live', live); }
 
-  // position (seconds) from the start of the loaded side
+  // how far into the side we are, in seconds. needed for the flip
   function sidePos() {
     if (cur < 0) return 0;
     const t = TRACKS[cur]; let p = 0;
     for (const x of sideTracks(t.side)) { if (x === t) break; p += secs(x.dur); }
     return p + (isFinite(audio.currentTime) ? audio.currentTime : 0);
   }
-  // reels: the feed reel empties and the take-up reel fills with position; the smaller reel spins faster
+  // small reel spins faster, thats the whole trick
   function setReels(side, pos) {
     const f = Math.max(0, Math.min(1, pos / sideLen(side)));
     const L = (1 - f * .5).toFixed(3), R = (.5 + f * .5).toFixed(3);
@@ -153,7 +146,6 @@
     l.querySelector('.hub').style.setProperty('--spin', `${(1.1 * L).toFixed(2)}s`); r.querySelector('.hub').style.setProperty('--spin', `${(1.1 * R).toFixed(2)}s`);
   }
   function setSide(side) { sideLoaded = side; $('#sideMark').textContent = side; lcd.side.textContent = side; $('#backSide').textContent = side === 'A' ? 'B' : 'A'; }
-  // play whatever lies at `pos` seconds into `side`
   function playAt(side, pos) {
     let acc = 0;
     for (const t of sideTracks(side)) {
@@ -161,7 +153,6 @@
       if (pos < acc + d) { if (t.missing) { pos = acc + d; acc += d; continue; } const i = TRACKS.indexOf(t); cur = i; setActive(i); audio.src = t.file; audio.currentTime = 0; const seek = () => { audio.currentTime = Math.max(0, pos - acc); audio.removeEventListener('loadedmetadata', seek); }; audio.addEventListener('loadedmetadata', seek); audio.play().catch(() => {}); return; }
       acc += d;
     }
-    // ran off the end of the recorded part: start the side from the top
     const i = TRACKS.findIndex((t) => t.side === side && !t.missing); if (i >= 0) play(i);
   }
 
@@ -169,6 +160,7 @@
   setStatus('STOP'); lcdShow(null); lcd.artist.textContent = 'side A · ready';
   hint('press play', true); setTimeout(() => { if (cur < 0) hint(''); }, 5000);
 
+  // the whole eject -> turn -> drop sequence. timings are just what looked ok
   async function flipTo(side, resumePos = null) {
     if (flipping || side === sideLoaded) return;
     flipping = true; walk.classList.remove('needs-flip');
@@ -192,7 +184,6 @@
     flipping = false;
     const after = pendingAfterFlip; pendingAfterFlip = null;
     if (after) return after();
-    // a tape turned over mid-way carries on from the same point on the other side
     if (wasPlaying || pos > 0) { lcd.artist.textContent = `side ${side}`; playAt(side, resumePos != null ? resumePos : pos); }
     else { setStatus('STOP'); lcd.artist.textContent = `side ${side} · ready`; hint('press play', true); }
   }
@@ -208,10 +199,10 @@
   }
   function onEject() { if (stage !== 'in' || flipping) return; flipTo(sideLoaded === 'A' ? 'B' : 'A'); }
 
-  /* VU meter: 2 × 16 segments, driven while playing */
   const vuL = $('#vuL'), vuR = $('#vuR');
   for (const ch of [vuL, vuR]) for (let i = 0; i < 16; i++) ch.appendChild(document.createElement('i'));
   let vuLv = [0, 0];
+  // fake vu meter, cant read the real levels from file:// anyway
   function vuTick(now) {
     const on = document.body.classList.contains('playing');
     for (let c = 0; c < 2; c++) {
@@ -272,7 +263,6 @@
   }
   function rew() { if (cur < 0) return; if (audio.currentTime > 4) audio.currentTime = 0; else next(-1); }
 
-  // physical key press feel
   const press = (btn, fn) => btn.addEventListener('click', () => { btn.classList.add('down'); setTimeout(() => btn.classList.remove('down'), 120); fn(); });
   press($('#play'), () => { if (cur < 0) play(firstOfSide()); else if (audio.paused) audio.play().catch(() => {}); });
   press($('#eject'), onEject);
@@ -320,7 +310,7 @@
     setTimeout(() => next(1), 600);
   });
 
-  // mini bar appears only when the Walkman has scrolled out of view and something is loaded
+  // mini bar only when the player is scrolled away
   const io = new IntersectionObserver(([en]) => {
     const show = !en.isIntersecting && cur >= 0;
     player.hidden = false; player.classList.toggle('in', show);
@@ -335,8 +325,7 @@
     audio.addEventListener('play', () => { const t = TRACKS[cur]; if (t) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: CONFIG.title }); });
   }
 
-  /* ---------- Go ---------- */
-  const pose = new URLSearchParams(location.search).get('pose'); // dev: ?pose=bud|bloom|tape|<ms>
+  const pose = new URLSearchParams(location.search).get('pose');
   if (pose) {
     const st = document.createElement('style');
     st.textContent = '*, *::before, *::after { animation-delay: -20s !important; animation-duration: .01s !important; transition: none !important; }';
