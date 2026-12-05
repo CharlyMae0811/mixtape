@@ -1,13 +1,13 @@
-// words on the tape live here
+//Config
 const CONFIG = {
   title: 'You had me at Ni Hao',
   to: 'Andrew',
   from: 'Charlotte',
   dedication: '',
-  intro: true, // false = skip the flowers
+  intro: true, //skip flowers
 };
 
-// the mp3s are in ./audio, file names are whatever spotify downloader spat out
+//Music file names in Title - Artist format
 const SIDES = [
   {
     side: 'A',

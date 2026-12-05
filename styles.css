@@ -87,7 +87,7 @@ h1 {
   background: repeating-linear-gradient(90deg, #3a3444 0 1px, #2a2532 1px 3px);
 }
 .wm-top { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; margin: 8px 0 14px; }
-/* the lcd. amber because green looked like a calculator */
+/*lcd*/
 .lcd {
   position: relative; border-radius: 8px; padding: 10px 12px 10px;
   background: linear-gradient(180deg, #1d1a12, #15130c);
@@ -124,7 +124,7 @@ h1 {
 .wm-brand { text-align: right; padding-bottom: 2px; }
 .wm-brand small { display: block; font: 9px var(--mono); letter-spacing: .18em; color: var(--ink-faint); text-transform: uppercase; }
 
-/* door + cassette. the cassette is a real box with 6 faces so the flip has thickness */
+/*cassette*/
 .door {
   position: relative; border-radius: 14px; padding: 12px; transform-style: preserve-3d;
   background: linear-gradient(180deg, #0b0910, #0e0b14);
@@ -279,7 +279,7 @@ h1 {
 .vol input { width: 90px; accent-color: var(--gold); }
 .jack { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #050408 40%, #2a2433 42%, #15111c 70%); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
 
-/* j-card. the paper inlay with the list */
+/*tracklist card*/
 .jcard {
   display: grid; grid-template-columns: 30px 1fr; margin: 0 auto 60px; max-width: 560px;
   filter: drop-shadow(0 30px 40px rgba(0,0,0,.7));

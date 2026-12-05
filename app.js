@@ -1,4 +1,4 @@
-// player + the bits that glue the intro to the tape
+//player
 (() => {
   const $ = (s) => document.querySelector(s);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -130,14 +130,14 @@
   function setStage(st) { walk.classList.remove('stage-in', 'stage-out', 'stage-flip'); walk.classList.add('stage-' + st); stage = st; }
   function hint(text, live = false) { hintEl.textContent = text; hintEl.classList.toggle('live', live); }
 
-  // how far into the side we are, in seconds. needed for the flip
+  //position on tape
   function sidePos() {
     if (cur < 0) return 0;
     const t = TRACKS[cur]; let p = 0;
     for (const x of sideTracks(t.side)) { if (x === t) break; p += secs(x.dur); }
     return p + (isFinite(audio.currentTime) ? audio.currentTime : 0);
   }
-  // small reel spins faster, thats the whole trick
+  //spin faster
   function setReels(side, pos) {
     const f = Math.max(0, Math.min(1, pos / sideLen(side)));
     const L = (1 - f * .5).toFixed(3), R = (.5 + f * .5).toFixed(3);
@@ -160,7 +160,7 @@
   setStatus('STOP'); lcdShow(null); lcd.artist.textContent = 'side A · ready';
   hint('press play', true); setTimeout(() => { if (cur < 0) hint(''); }, 5000);
 
-  // the whole eject -> turn -> drop sequence. timings are just what looked ok
+  //flip animation
   async function flipTo(side, resumePos = null) {
     if (flipping || side === sideLoaded) return;
     flipping = true; walk.classList.remove('needs-flip');
@@ -202,7 +202,7 @@
   const vuL = $('#vuL'), vuR = $('#vuR');
   for (const ch of [vuL, vuR]) for (let i = 0; i < 16; i++) ch.appendChild(document.createElement('i'));
   let vuLv = [0, 0];
-  // fake vu meter, cant read the real levels from file:// anyway
+  //vu meter (fake)
   function vuTick(now) {
     const on = document.body.classList.contains('playing');
     for (let c = 0; c < 2; c++) {
@@ -310,7 +310,7 @@
     setTimeout(() => next(1), 600);
   });
 
-  // mini bar only when the player is scrolled away
+  //mini player when scrolled
   const io = new IntersectionObserver(([en]) => {
     const show = !en.isIntersecting && cur >= 0;
     player.hidden = false; player.classList.toggle('in', show);

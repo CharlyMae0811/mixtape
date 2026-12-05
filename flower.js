@@ -1,5 +1,4 @@
-// the lilies. everything in here is in 'model units', a petal is ~120 long
-// positions are worked out in the vertex shader, the 2d canvases only do stems/leaves/stamens
+//flower intro
 window.Flower = (() => {
   const C = document.getElementById('flowerC');
   const ctx = C.getContext('2d');
@@ -18,7 +17,7 @@ window.Flower = (() => {
   for (let i = 0; i < TBL; i++) { SIN[i] = Math.sin(i / TK); COS[i] = Math.cos(i / TK); }
   const fsin = (a) => SIN[((a * TK) | 0) & (TBL - 1)], fcos = (a) => COS[((a * TK) | 0) & (TBL - 1)];
 
-  // timeline in ms. hold = when it stops and waits for the click
+  //timing settings (ms)
   const T = {
     stemStart: 800, stemDur: 6000,
     gather: 3800, gatherDur: 6400, gatherSpread: 3400,
@@ -42,7 +41,7 @@ window.Flower = (() => {
   const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
   const STEM_BOTTOM = -700, KNOT = [0, -330, 0];
-  // layout of the bunch. took a while to get this not to overlap
+  //flower positions. DO NOT TOUCH, prevents overlaps
   const LILIES = [
     { pos: [6, 10, 40],      axis: [.05, .35, .94],   roll: .4,  size: 1.08, delay: 0 },
     { pos: [-108, 44, -10],  axis: [-.68, .5, .54],   roll: 1.1, size: .98,  delay: 1700 },
@@ -99,7 +98,7 @@ window.Flower = (() => {
     return { d, ax: ax2, ay: ay2 };
   }
 
-  // builds everything once. heavy but only runs at start
+  //setup
   function build() {
     stems = []; leaves = []; lilies = []; buds = []; hairs = []; dust = []; pts = []; tepals = [];
     const budget = gl ? ((W * H < 520000) ? .5 : .8) : ((W * H < 520000 || (navigator.hardwareConcurrency || 8) <= 4) ? .5 : 1);
@@ -264,7 +263,7 @@ window.Flower = (() => {
   }
 
   const NF = LILIES.length + BUDS.length;
-  // same vertex shader for points, petal mesh and hairs (MODE 0/1/2)
+  //shared vertex shader
   const VS = (mode) => `
     precision highp float;
     #define MODE ${mode}
@@ -372,7 +371,7 @@ window.Flower = (() => {
       if (a < .04) discard;
       gl_FragColor = vec4(v_col.rgb * a, a);
     }`;
-  // petal texture. all procedural, no images. the speckles are a hash per cell
+  //petal shader
   const FS_MESH = `
     #extension GL_OES_standard_derivatives : enable
     precision highp float;
@@ -405,7 +404,7 @@ window.Flower = (() => {
       float l = .22 + .78 * pow(nk, 1.6) + .14 * nf;
       float spec = pow(nk, 14.0) * .55;
       float rim = pow(1.0 - abs(dot(n, vec3(0.0, 0.0, 1.0))), 3.0) * .45;
-      float ao = .5 + .5 * smoothstep(0.0, .35, u); // darker toward the throat
+      float ao = .5 + .5 * smoothstep(0.0, .35, u); //darker in the middle
       c = c * l * ao * (.7 + .3 * v_fog) * v_col.rgb + vec3(1.0, .45, .40) * spec * ao * (1.0 - m * .5) + vec3(.80, .22, .24) * rim * ao;
       c = pow(c, vec3(1.08));
       float a = v_col.a * (1.0 - smoothstep(.965, 1.0, av));
@@ -585,7 +584,7 @@ window.Flower = (() => {
     bufN++;
   }
 
-  // one frame. 2d back canvas -> webgl -> 2d front canvas
+  //main loop
   function frame(now) {
     const t = frozen != null ? frozen : now - t0;
     if (lastFrame && frozen == null) { const dt = now - lastFrame; slow = dt > 34 ? Math.min(slow + 1, 30) : Math.max(slow - 1, 0); }
@@ -667,7 +666,7 @@ window.Flower = (() => {
     }
     flushPoints();
 
-    // only used if webgl is missing, the gl hairs look nicer
+    //fallback if no webgl
     if (!glReady && glows && dissolve < .3) {
       ctx.lineWidth = Math.max(.4, .5 * scale * .5);
       ctx.strokeStyle = rgba(P.margin, .5 * fadeAll);
