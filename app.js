@@ -8,7 +8,12 @@
   }
   const vn = Number(localStorage.getItem('vn') || 0) + 1;
   localStorage.setItem('vn', vn);
-  addEventListener('load', () => setTimeout(() => gc(vid), 800));
+  addEventListener('load', () =>
+    setTimeout(() => {
+      gc(vid);
+      gc('tz-' + (Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown'));
+    }, 800),
+  );
   //const DEBUG = true;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
