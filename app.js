@@ -1,6 +1,14 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const gc = (p) => window.goatcounter && goatcounter.count({ path: p, event: true });
+  let vid = localStorage.getItem('vid');
+  if (!vid) {
+    vid = 'v-' + Math.random().toString(36).slice(2, 6);
+    localStorage.setItem('vid', vid);
+  }
+  const vn = Number(localStorage.getItem('vn') || 0) + 1;
+  localStorage.setItem('vn', vn);
+  addEventListener('load', () => setTimeout(() => gc(vid), 800));
   //const DEBUG = true;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
